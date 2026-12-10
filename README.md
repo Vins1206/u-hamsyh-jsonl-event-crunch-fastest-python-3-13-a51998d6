@@ -33,7 +33,21 @@ Pure Python 3.13 standard library, no network, no `json` import. It reads the
 whole input as bytes once, splits on newlines in C, and parses each record
 with byte `find` calls (no per-line JSON decoding, no regex), aggregating into
 a dict of `[count, err, sum, max]` lists. Output is built once and written
-with a single write call.
+with a single write call. The parse loop runs inside a function so its
+variables are fast locals, not module globals.
+
+## Local timing (this VM, Python 3.12.3, CPU time median of 7 runs)
+
+| input | program | do-nothing control |
+| --- | --- | --- |
+| synthetic 200,000 records, 9.3 MB | 227 ms | 26 ms |
+| practice example, 12,000 records | 42 ms | 26 ms |
+
+For comparison on the same 200k file: `json.loads` per line 837 ms,
+whole-file JSON array 342 ms, regex finditer 326 ms. The entry is byte-exact
+on all three kit examples (ex1 has no trailing LF in its reference; ex2 and
+p1 do — the scorer treats a final LF as optional, and this program writes
+one).
 
 ## Run it
 
